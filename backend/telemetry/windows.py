@@ -65,9 +65,11 @@ def signals(windows: Sequence[WindowStats]) -> np.ndarray:
         # Windows without latency reuse the last one, so an outage shows up as a
         # traffic change and not also as a made-up latency change.
         p50, p95, p99 = (np.log(max(v, 1e-3)) for v in carried)
-        rate = (w.errors + 0.5) / (w.count + 1.0)
-        # With no traffic the smoothed rate would jump to 0.5.
-        errors = np.log(rate / (1 - rate)) if w.count else np.nan
+        # Arcsine square root (Anscombe) stabilises binomial variance. Log odds
+        # does not: going from 0 to 1 error in 80 requests moves it by a full
+        # unit, which inflates the baseline spread and hides real bursts.
+        rate = (w.errors + 0.375) / (w.count + 0.75)
+        errors = 2 * np.arcsin(np.sqrt(rate)) if w.count else np.nan
         out[i] = (p50, p95, p99 - p50, errors, np.log1p(w.count))
     for column in out.T:
         _fill(column)
@@ -92,7 +94,7 @@ def residuals(values: np.ndarray, baseline: int, min_history: int = 10) -> np.nd
     """
     # Floors on the scale, in signal units. A service that answers in exactly
     # 3 ms for an hour should not alert at 3.01 ms.
-    floor = np.array([0.03, 0.05, 0.08, 0.25, 0.08])
+    floor = np.array([0.03, 0.05, 0.08, 0.05, 0.08])
     out = np.zeros_like(values)
     for i in range(min_history, len(values)):
         history = values[max(0, i - baseline) : i]

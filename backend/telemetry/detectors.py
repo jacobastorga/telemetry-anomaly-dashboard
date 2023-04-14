@@ -80,7 +80,7 @@ class Ensemble:
 
     def __init__(self, seed: int = 0):
         self.seed = seed
-        self.forest = IsolationForest(n_estimators=200, max_samples=256, random_state=seed)
+        self.forest = IsolationForest(n_estimators=200, random_state=seed)
         self.autoencoder = SequenceAutoencoder(len(FEATURES), SEQUENCE)
         self.tails: dict[str, TailModel] = {}
 
@@ -91,6 +91,7 @@ class Ensemble:
         # them from becoming part of what the models think is normal.
         severity = harmful(residual).max(axis=1)
         clean = severity <= np.quantile(severity, 0.98)
+        self.forest.set_params(max_samples=min(256, int(clean.sum())))
         self.forest.fit(residual[clean])
         self._fit_autoencoder(sequences(residual)[clean], epochs)
         for name, raw in self._raw(residual).items():

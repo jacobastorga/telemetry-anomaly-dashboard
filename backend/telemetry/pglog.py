@@ -25,8 +25,14 @@ _DURATION = re.compile(
 
 _ERROR_LEVELS = {"ERROR", "FATAL", "PANIC"}
 
-_STRING = re.compile(r"\$(\w*)\$.*?\$\1\$|[eE]?'(?:[^'\\]|\\.|'')*'", re.DOTALL)
-_COMMENT = re.compile(r"/\*.*?\*/|--[^\n]*", re.DOTALL)
+# Comments and strings are matched by one pattern, leftmost first. Doing them in
+# separate passes breaks on an apostrophe in a comment or a -- inside a string.
+_COMMENT_OR_STRING = re.compile(
+    r"(?P<comment>/\*.*?\*/|--[^\n]*)"
+    r"|\$(?P<tag>\w*)\$.*?\$(?P=tag)\$"
+    r"|[eE]?'(?:[^'\\]|\\.|'')*'",
+    re.DOTALL,
+)
 _NUMBER = re.compile(r"(?<![\w$])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b")
 _PARAM = re.compile(r"\$\d+")
 _LIST = re.compile(r"\(\s*\?(?:\s*,\s*\?)+\s*\)")
@@ -57,8 +63,7 @@ class Statement:
 
 def fingerprint(sql: str) -> str:
     """Collapse literals so that calls with different arguments group together."""
-    text = _STRING.sub("?", sql)
-    text = _COMMENT.sub(" ", text)
+    text = _COMMENT_OR_STRING.sub(lambda m: " " if m["comment"] else "?", sql)
     text = _PARAM.sub("?", text)
     text = _NUMBER.sub("?", text)
     text = re.sub(r"\s+", " ", text).strip().rstrip(";").strip()
