@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: telemetry
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-telemetry}
+      POSTGRES_DB: telemetry
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telemetry"]
+      interval: 2s
+      retries: 20
+
+  api:
+    build: backend
+    environment:
+      DATABASE_URL: postgresql://telemetry:${POSTGRES_PASSWORD:-telemetry}@db:5432/telemetry
+      MODEL_DIR: /data/models
+      INGEST_TOKEN: ${INGEST_TOKEN:-}
+    volumes: [models:/data/models]
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  web:
+    image: node:22-slim
+    working_dir: /app
+    environment: { API_URL: "http://api:8000" }
+    command: sh -c "npm ci && npm run dev -- --host"
+    volumes: ["./frontend:/app", "web_modules:/app/node_modules"]
+    depends_on: [api]
+    ports: ["5173:5173"]
+
+volumes:
+  pgdata:
+  models:
+  web_modules:
