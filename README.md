@@ -47,18 +47,18 @@ PostgreSQL logs, using these settings in `postgresql.conf`:
 
 Each request is parsed on its own. If you ship a log in pieces, cut it at a line that starts with a timestamp. Do not send the log of the database that this service writes to, since every ingest would create more log lines.
 
-A source needs 200 closed windows before it can be trained: `curl -X POST 'localhost:8000/api/train?source=api:checkout'`. Retrain after a change that shifts normal behaviour for good.
+A source needs 200 closed windows before it can be trained: `curl -X POST 'localhost:8000/api/train?source=api:checkout'`. Retrain after a change that shifts normal behavior for good.
 
 ## How detection works
 
 1. Samples are grouped into windows (60 s by default). Empty windows are kept, because a service that goes quiet is worth knowing about.
-2. Each window becomes five signals: log p50, log p95, the p99/p50 ratio, a variance-stabilised error rate, and log request count.
+2. Each window becomes five signals: log p50, log p95, the p99/p50 ratio, a variance-stabilized error rate, and log request count.
 3. Each signal is compared with the median and MAD of the previous 120 windows.
 4. Three detectors look at the result: the largest harmful deviation, an isolation forest, and a small PyTorch autoencoder over the last six windows.
 5. Detector outputs are converted to a surprise value, `-log10` of how often normal data scores that high, and averaged with fixed weights.
 6. A score of 3 opens an incident. Three windows in a row below 1.5 close it.
 
-`python -m telemetry.evaluation --seeds 5` measures this on simulated traffic with labelled faults (slow responses, error bursts, traffic drops, lock contention). Means over five seeds, 1200 test windows each:
+`python -m telemetry.evaluation --seeds 5` measures this on simulated traffic with labeled faults (slow responses, error bursts, traffic drops, lock contention). Means over five seeds, 1200 test windows each:
 
 | Precision | Recall | F1 | ROC-AUC | PR-AUC | Faults caught |
 |---|---|---|---|---|---|

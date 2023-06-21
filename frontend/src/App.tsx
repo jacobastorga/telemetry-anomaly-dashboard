@@ -19,6 +19,7 @@ const CONNECTION = {
 
 function useTelemetry() {
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const selected = useStore((s) => s.selected);
   const connection = useStore((s) => s.connection);
 
@@ -32,6 +33,7 @@ function useTelemetry() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "request failed");
     }
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -64,11 +66,11 @@ function useTelemetry() {
     // Reload after a reconnect as well, to fill the gap.
   }, [selected, connection]);
 
-  return { error, refresh };
+  return { error, loaded, refresh };
 }
 
 export function App() {
-  const { error, refresh } = useTelemetry();
+  const { error, loaded, refresh } = useTelemetry();
   const sources = useStore((s) => s.sources);
   const allWindows = useStore((s) => (s.selected ? s.windows[s.selected] : undefined));
   const incidentMap = useStore((s) => s.incidents);
@@ -109,7 +111,9 @@ export function App() {
           </button>
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      {/* Held back until the first response, or the page jumps when sources come in. */}
+      {!loaded && <p className="text-sm text-muted">Loading</p>}
+      <div className={`${loaded ? "grid" : "hidden"} gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]`}>
         <nav aria-label="Sources" className="self-start rounded border border-line bg-surface">
           <SourceList sources={Object.values(sources)} selected={selected} onSelect={select} />
         </nav>

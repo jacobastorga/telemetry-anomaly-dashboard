@@ -65,7 +65,7 @@ def signals(windows: Sequence[WindowStats]) -> np.ndarray:
         # Windows without latency reuse the last one, so an outage shows up as a
         # traffic change and not also as a made-up latency change.
         p50, p95, p99 = (np.log(max(v, 1e-3)) for v in carried)
-        # Arcsine square root (Anscombe) stabilises binomial variance. Log odds
+        # Arcsine square root (Anscombe) stabilizes binomial variance. Log odds
         # does not: going from 0 to 1 error in 80 requests moves it by a full
         # unit, which inflates the baseline spread and hides real bursts.
         rate = (w.errors + 0.375) / (w.count + 0.75)

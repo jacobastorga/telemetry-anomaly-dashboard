@@ -1,4 +1,4 @@
-"""Synthetic traffic with labelled faults, for local use and evaluation."""
+"""Synthetic traffic with labeled faults, for local use and evaluation."""
 
 from __future__ import annotations
 
